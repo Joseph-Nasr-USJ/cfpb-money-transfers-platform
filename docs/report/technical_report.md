@@ -4,13 +4,13 @@ Technical report. Group 5, course 020IABDM2 Big Data Frameworks (Dr. Rafiqul Haq
 
 ## 1. Executive summary
 
-We built a batch data platform that turns the public CFPB Consumer Complaint Database into evidence for one financial domain, money transfers and digital payments (option 5). It loads the full history once and collects new complaints every 24 hours with a tested Python collector; Apache NiFi is in the stack as the planned scheduler. Raw files stay unchanged in MinIO; Apache Spark validates and deduplicates the records, quarantines bad ones with a reason and stops a run when a threshold fixed in advance is breached; MongoDB serves the curated data to a Streamlit dashboard with a Redis cache, and two Spark MLlib analyses describe emerging issues and groups of states. Rerunning a window creates no duplicates. On the full file of 24 November 2026 the chain read 19,397,176 records, kept 205,271 in the domain and quarantined 112; the quality report passed with an exact reconciliation, and 159 automated tests passed (1 skipped).
+We built a batch data platform that turns the public CFPB Consumer Complaint Database into evidence for one financial domain, money transfers and digital payments (option 5). It loads the full history once and collects new complaints every 24 hours with a tested Python collector; Apache NiFi is in the stack as the planned scheduler. Raw files stay unchanged in MinIO; Apache Spark validates and deduplicates the records, quarantines bad ones and stops a run when a threshold fixed in advance is breached; MongoDB serves a Streamlit dashboard with a Redis cache, and two Spark MLlib analyses describe emerging issues and groups of states. On the reference full load of 24 November 2026 the chain read 19,397,176 records, kept 205,271 in the domain and quarantined 112, with an exact reconciliation.
 
-**What we found.** Domestic (US) money transfer grew from 3,069 complaints in 2021 to 57,853 in 2025 and mobile or digital wallet from 6,405 to 17,149; the whole domain went from 16,746 complaints in 2024 to 84,612 in 2025, which the data does not explain. The "Fraud or scam" share is highest for virtual currency (about 34%), then mobile or digital wallet (28%), international (24%) and domestic money transfer (19%). No issue met the three thresholds fixed in advance for "emerging" (43 models). Denominators and periods are in section 6.
+**What we found.** The findings use the analysis snapshot of 25 November, 205,500 complaints: the reference load plus complaints collected later through the API. From 2021 to 2025, domestic (US) money transfer complaints grew from 3,069 to 57,853 and mobile or digital wallet complaints from 6,405 to 17,149. The "Fraud or scam" share is highest for virtual currency (34%), then mobile or digital wallet (28%), international (24%) and domestic money transfer (19%). No issue met the three thresholds fixed in advance for "emerging" (43 models). Web submissions rose from 92% of complaints in 2021 to 98% in 2025. Denominators and periods are in section 6.
 
-**What the findings do not show.** The database is not a statistical sample, so the results describe published complaints and not all consumers. A complaint is not confirmed fraud or harm, company figures are not a quality ranking, and a trend is not a forecast.
+**What the findings do not show.** The database is not a statistical sample. A complaint is not confirmed fraud or harm, company figures are not a quality ranking, and a trend is not a forecast.
 
-**Implication for the user.** A payments policy analyst or an operations manager can see where complaint volume is concentrated and which sub-products carry a higher share of fraud-or-scam complaints, and decide where to look more closely.
+**Implication for the user.** A payments policy analyst or an operations manager can use these results to decide where to look first: the sub-products whose complaint volume is growing and those where more complaints report fraud or scam.
 
 ## 2. Problem and scope
 
@@ -29,7 +29,7 @@ We built a batch data platform that turns the public CFPB Consumer Complaint Dat
 | Virtual currency (legacy label) | all | Virtual currency |
 | Prepaid card | Mobile wallet only | Mobile or digital wallet |
 
-Four core sub-products are compared throughout: domestic (US) money transfer, international money transfer, mobile or digital wallet and virtual currency; the rest are grouped as "Other money services". The CFPB API returned 199,152 records for the current label on 20 November 2026. The full load of 24 November keeps 205,271 curated complaints: 199,561 under the current label and 5,710 under the legacy labels of the mapping.
+Four core sub-products are compared throughout: domestic (US) money transfer, international money transfer, mobile or digital wallet and virtual currency; the rest are grouped as "Other money services". The full load of 24 November keeps 205,271 curated complaints: 199,561 under the current label and 5,710 under the legacy labels of the mapping.
 
 **Reporting period.** The full history in the CFPB file, kept current by a 24-hour incremental collection. Each question's window is fixed in advance, and the current year is labelled partial.
 
@@ -117,13 +117,31 @@ The Spark job (`processing/spark_job.py`) turns one collected run into curated d
 
 **Lineage.** Every curated record keeps its source_type (full_load or api), ingest_run_id and ingested_at, and every raw file stays unchanged in MinIO, so any curated value can be traced back to the run and the file it came from.
 
-### 4.4. MongoDB serving layer
+### 4.4 MongoDB serving layer
 
-_Draft pending (Christopher, due Wed 25 Nov)._
+MongoDB 7.0 serves as the database layer between Apache Spark and the Streamlit dashboard. Spark processes the raw CFPB complaint data and stores curated Parquet files in MinIO, while MongoDB makes the cleaned data and precomputed aggregates available for efficient querying. This separation allows the dashboard to retrieve analytical results without repeatedly processing the original dataset.
 
-### 4.5. Dashboard
+The main `complaints` collection stores one document per complaint, using the unique `complaint_id` as its `_id`. Each document contains standardized product classifications, issues, company information, geographic details, submission channels, company responses, processing lag, and ingestion metadata. MongoDB's flexible document model accommodates optional fields without requiring a rigid relational schema. Dates are stored as native BSON dates rather than strings, allowing accurate chronological comparisons, date-range filtering, and indexing. Processing lag refers to the interval between receiving a complaint and forwarding it to the company, not the time needed to resolve the complaint.
 
-_Draft pending (Perla, due Wed 25 Nov)._
+The loader implemented in `database/load.py` reads curated Parquet files from `curated/complaints/option=5/` and performs bulk upserts in batches of up to 5,000 documents. This approach ensures idempotency: rerunning the pipeline updates existing complaints instead of creating duplicates. Loading is controlled by the Spark quality gate, preventing invalid processing results from being published.
+
+Two additional collections, `agg_monthly` and `agg_company_year`, store precomputed analytical summaries. These aggregates are built in staging collections and published through collection renaming, reducing the risk of exposing partially loaded results. However, their replacements are performed separately rather than as one atomic transaction.
+
+Five compound indexes support commonly used filters on standardized sub-product, issue, state, company, and submission channel, each combined with `date_received`. These indexes improve access to selected records, particularly for equality filters followed by date ranges.
+
+The query module provides eight aggregation functions (A1–A8), supporting complaint volume trends, issue distributions, fraud-related classifications, company responses, processing lag, and geographic analysis. Additional functions provide KPI summaries, data freshness indicators, and access to machine-learning results.
+
+Two data limitations affect interpretation. Sub-issues are not applicable within this domain, so A2 primarily supports issue shares within sub-products. Additionally, approximately 5% of complaints lack state information, meaning geographic findings represent only complaints with available locations. The analysis remains descriptive and diagnostic, without making causal claims or ranking companies by service quality.
+
+### 4.5 Dashboard
+
+The Streamlit dashboard provides six views for the Money Transfers and Digital Payments domain: Overview, Trends, Issues, Responses and Channels, Geography and Companies, and Data Quality and Limitations. The Overview page presents the selected scope, last update information, and KPI cards for total complaints, year-on-year change, timely-response rate, and median processing lag. The analytical pages answer Q1 to Q5 with time-series, issue, response, channel, company, and geographic views, while the final page presents freshness, data-quality, and limitation information.
+
+A shared sidebar applies consistent filters across the dashboard. Users can restrict results by date range, sub-product, issue, state, submission channel, and company. Centralising these controls ensures that comparisons between pages use the same selected scope. Invalid date ranges are blocked, missing categorical values are displayed as “Unknown”, and selections with no matching complaints return a clear message instead of an error.
+
+The dashboard reads analytical data only from MongoDB through the project query helpers; it does not query raw MinIO files or curated Parquet directly. Query results use a Redis cache-aside layer. The cache key combines the query name with the selected filters in sorted JSON, and cached entries use a 600-second time-to-live. On a cache miss, the query is executed against MongoDB and the result is stored in Redis. If Redis is unavailable, the dashboard falls back to MongoDB directly. If MongoDB is unavailable, the interface displays a warning rather than crashing.
+
+Freshness and quality information help users understand whether the displayed data reflects the latest successful processing run. Limitation notes are displayed with the analytical results so that complaint counts and shares are interpreted correctly. Complaint shares are descriptive evidence rather than company-quality rankings, processing lag is not resolution time, and the dashboard avoids causal or predictive claims.
 
 ## 5. Testing and operations
 
@@ -144,21 +162,55 @@ A failure stops the run: Spark exits with code 1, no curated data is published a
 
 **Known bad records.** The test fixtures contain deliberate problems: a missing complaint_id, an impossible date, an invalid state, a negative processing lag and a duplicate. The gate fails on them as intended while the counts still reconcile (defect log D-005).
 
-**Full load.** 19,397,176 raw records = 205,271 curated + 112 quarantined + 19,191,793 out of domain + 0 duplicates removed, and MongoDB holds 205,271 complaints. The status was PASS, with the newest complaint one day old (`docs/evidence/full_load.md`). The same file processed independently on two more machines gave identical counts.
+**Full load.** 19,397,176 raw records = 205,271 curated + 112 quarantined + 19,191,793 out of domain + 0 duplicates removed, and MongoDB holds 205,271 complaints. The status was PASS, with the newest complaint one day old (`docs/evidence/full_load.md`). The same file processed independently on two more machines gave identical counts. The same reconciliation caught an integration defect: on a machine whose full load predated the move to the `option=5` folder, the load stopped instead of publishing a partial snapshot (D-006).
 
 **Reruns.** A real API window (20 to 22 October 2026, 468 complaints) was processed and loaded twice. The curated total and the MongoDB count stayed at 468, no complaint_id appeared twice and `agg_monthly` summed to 468; a second machine gave the same result (`docs/evidence/idempotency.md`). Reruns are safe because curated data is merged by complaint_id, MongoDB documents are upserted on the same key, and aggregates are rebuilt in staging collections before they replace the published ones.
 
-### 5.2. Index measurements
+### 5.2 Index measurements
 
-_Draft pending (Christopher, due Wed 25 Nov)._
+To evaluate MongoDB query performance, we benchmarked three representative query patterns against 205,782 curated complaints loaded on November 26, 2026. For each query, we selected frequently occurring filter values from the actual dataset and executed ten repetitions using MongoDB's `explain("executionStats")`. The same queries and dataset were tested with the five planned secondary indexes removed and subsequently restored.
 
-### 5.3. Tests, deployment and recovery
+| Query | Before indexing | After indexing | Documents examined (before → after) | Execution plan |
+|---|---:|---:|---:|---|
+| A1: Monthly volume by sub-product | 105.5 ms | 5.0 ms | 205,782 → 0 | COLLSCAN → IXSCAN |
+| A8: State issue profile | 98.0 ms | 36.0 ms | 205,782 → 24,660 | COLLSCAN → IXSCAN |
+| Company and date-range filter | 72.0 ms | 13.0 ms | 205,782 → 9,982 | COLLSCAN → IXSCAN |
 
-_Draft pending (Charbel, due Wed 25 Nov)._
+Without the indexes, all three queries performed full collection scans, examining 205,782 documents each. After indexing, MongoDB selected index scans and reduced the number of documents examined.
+
+The observed median execution times improved by approximately 21.1 times for A1, 2.7 times for A8, and 5.5 times for the company and date-range query. A1 examined no documents after indexing, consistent with an index-supported execution that avoided fetching complaint documents.
+
+These measurements demonstrate improved query access for the selected filters, not guaranteed performance across every workload. They represent server-reported execution times rather than end-to-end dashboard latency and may vary with hardware, caching, data distribution, and query selectivity.
+
+The complete measurements and selected filter values are documented in `docs/evidence/benchmark.md`. All five compound indexes were verified after benchmarking.
+
+### 5.3 Tests, deployment and recovery
+
+**Test levels and results.** All automated tests run with one command, `make test`, which starts pytest inside the pipeline container so that every machine uses the same Python, Java and Spark versions. The tests cover the collector (pagination, timeouts, bounded retries, date window and high-water mark), the Spark transformations, the six data-quality dimensions, the database loader and queries, the dashboard data functions and the machine-learning calculations. On the merged code of 27 November, 162 tests passed and one module was skipped, because it needs Streamlit, which is not installed in the pipeline image. The dated output is kept in `docs/evidence/`. An automated end-to-end test and the manual dashboard checklist are not yet recorded. A repeated run on real data was recorded separately: the same API window loaded twice left 468 complaints, with no duplicate Complaint ID.
+
+**Known bad records and defects.** Test fixtures contain an invalid date, an invalid state, a negative interval and a missing Complaint ID. The quality gate reports FAIL on them, and a Spark job test confirms that a failed gate publishes no curated data. The defect log lists five entries. Four concern the Docker setup: the official MinIO image could no longer be pulled, MinIO could not write to its volume, and two image builds failed on interrupted downloads. All four were corrected with pinned images, longer timeouts and resumable downloads. The fifth records the intended detection of the bad records.
+
+**Deployment.** Docker Compose defines MinIO, MongoDB, the pipeline container, Apache NiFi, Redis and the Streamlit dashboard, with ports bound to the local machine and secrets kept in an untracked `.env` file. `make up` starts the stack, `make down` stops it and keeps the data, and `make reset` also deletes the data volumes. The NiFi service runs, but its flow is not yet exported to the repository, so collection currently uses the Python collector.
+
+**Recovery.** The runbook describes recovery. A failed collection can resume from its last saved page. The processing chain stops at the first failed step, and the high-water mark moves only after both Spark and the MongoDB load succeed. Because curated records are merged by Complaint ID and loaded with upserts, running a step again does not create duplicates. MongoDB runs as a single node, so recovery relies on rerunning the pipeline rather than on replication.
 
 ## 6. Findings
 
-_Draft pending (Perla, due Wed 25 Nov)._
+The reference full load processed on 24 Nov 2026 contained 205,271 curated complaints. The analysis presented here used a later fixed MongoDB snapshot from 25 Nov 2026 containing 205,500 complaints, after the scheduler had added subsequent API complaints. All counts and percentages reported in this section were calculated from that same 205,500-complaint analytical snapshot.
+
+Q1 examined growth in sub-products and issues from 2021 to 2025. Domestic (US) money transfer increased from 3,069 complaints to 57,853, while mobile or digital wallet increased from 6,405 to 17,149. The average mobile-wallet share of monthly domain complaints fell from 43.48% in 2021 to 35.26% in 2024, then rose to 38.71% in 2025. These are complaint trends, not measures of product usage, market share or consumer harm.
+
+Q2 compared the “Fraud or scam” share within the four core sub-products. Virtual currency had the highest share at 34.08%, followed by mobile or digital wallet at 28.35%, international money transfer at 24.32%, and domestic money transfer at 18.94%. Mobile or digital wallet recorded 18,426 fraud-or-scam complaints and domestic money transfer 16,985. The Q2 charts compare fraud-or-scam share within each core sub-product and its rolling trend. Because the issue is consumer-selected, these figures do not represent independently verified fraud.
+
+Q3 showed a strong shift toward Web submissions. Web represented 91.58% of complaints in 2021 and 98.36% in 2025, while Phone declined from 5.66% to 1.20%. Across the analytical snapshot, Web represented 93.30% of submissions. The Q3 channel chart uses all complaints in each year as the denominator. This change may reflect CFPB collection or routing procedures rather than consumer preference.
+
+Q4 found an overall timely-response rate of 98.29% and a median processing lag of 0 days. Domestic money transfer had a 99.28% timely-response rate, mobile or digital wallet 98.51%, virtual currency 96.67%, and international money transfer 95.59%. Same-day referral accounted for 87.42% of complaints. Timeliness does not measure customer satisfaction, and processing lag is the interval from CFPB receipt to referral, not company resolution time.
+
+Q5 showed the largest raw complaint shares in California at 11.98%, Texas at 9.07%, and Florida at 8.07%. A further 4.99% of records had no state and were labelled “Unknown”. The Q5 state views compare raw complaint shares and issue profiles. These geographic comparisons are not normalised by population, number of customers or product usage.
+
+Two Spark MLlib analyses added descriptive and diagnostic structure. Emerging issues used LinearRegression on monthly issue share within each sub-product over the last 24 complete months. The pre-declared rule required a slope of at least +0.2 percentage points per month, R² of at least 0.5, and at least 50 complaints. Forty-three models were evaluated and none met all three conditions. State segmentation used KMeans on issue-mix and submission-channel shares for states with at least 100 complaints. Testing k=2 through k=6 selected k=2 with a silhouette score of 0.695668.
+
+For a policy or service analyst, these results identify where complaint patterns differ and where further investigation may be useful. They do not forecast future complaints, establish causation, measure geographic risk, or rank company service quality.
 
 ## 7. Reflection and next steps
 
@@ -206,7 +258,7 @@ _Draft pending (Perla, due Wed 25 Nov)._
 | D | Sample quality report and the reconciliation of one run | `docs/images/minio_quality_report.png`; `docs/evidence/run_20261124T135857Z_full/quality_report.json` (run of 24 Nov) | Joseph |
 | E | Sample curated output | `docs/images/minio_curated_parquet.png`; `docs/evidence/curated_sample_2025-10.csv` (20 curated complaints received in October 2025, every curated field including the lineage columns) | Joseph |
 | F | MongoDB model, indexes and the aggregation queries A1 to A8 | `docs/mongodb_model.md`, `database/queries.py`, `docs/images/mongodb_collections_indexes.png` | Christopher |
-| G | Index benchmark before and after | `docs/evidence/benchmark.md` [TO COMPLETE] | Christopher |
+| G | Index benchmark before and after | `docs/evidence/benchmark.md` | Christopher |
 | H | Metric definitions and findings | `docs/metrics.md`, `docs/findings.md` | Perla |
 | I | Test plan, test results and defect log | `docs/test_plan.md`, `docs/evidence/test_results_*.txt`, `docs/defect_log.md` | Charbel |
 | J | Rerun (idempotency) evidence | `docs/evidence/idempotency.md` | Joseph |

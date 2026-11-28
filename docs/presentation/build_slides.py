@@ -339,17 +339,15 @@ s = content_slide("Spark: quality checks and reconciliation", step=4, presenter=
     "and publishes nothing."))
 for index, label in enumerate(["Uniqueness", "Completeness", "Validity", "Consistency", "Freshness", "Reconciliation"]):
     col, row = index % 3, index // 3
-    chip = shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, 0.6 + col * 2.75, 1.55 + row * 1.0, 2.6, 0.82, fill=TINT)
+    chip = shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, 0.6 + col * 2.75, 1.45 + row * 0.82, 2.6, 0.72, fill=TINT)
     chip.adjustments[0] = 0.25
-    text(s, 0.6 + col * 2.75, 1.55 + row * 1.0, 2.6, 0.82, label, size=18, bold=True, color=NAVY,
+    text(s, 0.6 + col * 2.75, 1.45 + row * 0.82, 2.6, 0.72, label, size=18, bold=True, color=NAVY,
          align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
-shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, 0.6, 3.75, 8.1, 1.2, fill=NAVY)
-text(s, 0.8, 3.75, 7.7, 1.2, "raw = curated + quarantined + out of domain + duplicates removed", size=20, bold=True,
+shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, 0.6, 3.2, 8.1, 0.85, fill=NAVY)
+text(s, 0.8, 3.2, 7.7, 0.85, "raw = curated + quarantined + out of domain + duplicates removed", size=18, bold=True,
      color=WHITE, font=HEAD, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
-bullets(s, 0.6, 5.2, 8.1, 1.7, [
-    "A FAIL stops the run: Spark exits with code 1, nothing is published",
-    "Known bad records are caught (defect D-005)",
-], size=16, gap=6)
+evidence_picture(s, 0.6, 4.2, 8.1, 2.75, "../evidence/demo/step4_quality_report.png", (0, 103, 1470, 397),
+                 "Quality report of an API run of 27 Nov (36 records): gate passed, freshness WARN")
 stat_card(s, 9.0, 1.55, 3.75, 5.2, "PASS", ["Full load of 24 Nov 2026", "19,397,176 raw records", "19,191,793 out of domain",
           "112 quarantined", "205,271 curated", "0 duplicates removed", "(run 20261124T135857Z_full)"])
 
@@ -357,12 +355,14 @@ stat_card(s, 9.0, 1.55, 3.75, 5.2, "PASS", ["Full load of 24 Nov 2026", "19,397,
 s = content_slide("Rerun: the counts are not inflated", step=5, presenter="Joseph (1:30)", number=9, notes=(
     "Deduplication by Complaint ID in Spark and upserts in MongoDB make the run idempotent: running the same window twice leaves the "
     "curated count and the dashboard measures unchanged."))
-bullets(s, 0.6, 1.55, 6.0, 4.8, [
+bullets(s, 0.6, 1.55, 6.0, 2.9, [
     "One record per Complaint ID, with a documented tie-break",
     "Latest ingestion wins; the API beats the full load",
     "MongoDB upserts in batches of 5,000: no second copy",
     "Same window twice: identical curated and MongoDB counts",
 ], size=18, gap=12)
+evidence_picture(s, 0.6, 4.35, 6.0, 2.3, "../evidence/demo/step5_counts.png", (0, 150, 930, 374),
+                 "Run of 27 Nov replayed: 205,707 before and after, 0 duplicate IDs")
 stat_card(s, 6.95, 1.55, 5.8, 4.8, "468 = 468", ["MongoDB complaints after the 1st load: 468", "after the 2nd load (same run): 468",
           "complaint_id present twice: none", "agg_monthly sums to 468", "Spark rerun: curated total unchanged (468)",
           "Evidence: docs/evidence/idempotency.md"])
@@ -393,18 +393,22 @@ evidence_picture(s, 7.3, 4.1, 5.5, 2.75, "dashboard_q2_fraud_share.png", (470, 2
 
 # ---------- 12. findings ----------
 s = content_slide("What we found", presenter="Perla, Loutchiana", number=12, notes=(
-    "Three or four findings, each with its number, denominator, period and caution. Source: docs/findings.md (figures identical in the dashboard, the findings and the report)."))
+    "Four findings, each with its caution. Source: docs/findings.md, analysis snapshot of 25 November with 205,500 complaints: "
+    "the reference load of 24 November (205,271) plus complaints collected later through the API."))
 findings = [
     ("Growth, 2021 to 2025", "Domestic money transfer: 3,069 to 57,853 complaints. Mobile or digital wallet: 6,405 to 17,149. "
-     "Whole domain: 16,746 in 2024, 84,612 in 2025. Caution: complaints are not usage or harm, and the data does not explain the 2025 jump."),
-    ("Fraud or scam share", "Virtual currency 34%, mobile or digital wallet 28%, international transfer 24%, domestic transfer 19% of each "
-     "sub-product's complaints; mobile wallets have the most in absolute terms. Caution: the category is chosen by the consumer, not verified."),
-    ("No emerging issue", "43 issue models over 24 complete months (Nov 2024 to Oct 2026): none reached the three thresholds fixed in advance "
-     "(slope +0.2 points per month, R2 0.5, 50 complaints). Caution: a share of published complaints, not a forecast."),
+     "Caution: complaints are not product usage or harm."),
+    ("Fraud or scam share", "Virtual currency 34%, mobile or digital wallet 28%, international 24%, domestic 19% of each "
+     "sub-product's complaints. Mobile wallets have the most in number: 18,426. Caution: chosen by the consumer, not verified."),
+    ("No emerging issue", "43 issue models over Nov 2024 to Oct 2026: none met all three thresholds fixed in advance (slope +0.2 "
+     "points per month, R2 0.5, 50 complaints). Caution: not a forecast."),
+    ("Web submissions", "Web: 92% of complaints in 2021, 98% in 2025. Phone: 5.7% to 1.2%. Caution: may reflect how complaints "
+     "are received, not what consumers prefer."),
 ]
 for index, (title, body) in enumerate(findings):
-    card(s, 0.6 + index * 4.1, 1.55, 3.9, 4.6, title, body, body_size=14)
-text(s, 0.6, 6.3, 12.1, 0.5, "Every number must be identical in the dashboard, the findings and the report.", size=14, color=MUTED)
+    card(s, 0.6 + index * 3.07, 1.55, 2.9, 4.6, title, body, title_size=17, body_size=15)
+text(s, 0.6, 6.3, 12.1, 0.5, "Analysis snapshot of 25 November 2026: 205,500 complaints. Reference full load of 24 November: 205,271.",
+     size=14, color=MUTED)
 
 # ---------- 13. step 8 ----------
 s = content_slide("Two limitations to keep in mind", step=8, presenter="Charbel (1:30)", number=13, notes=(
@@ -451,7 +455,7 @@ table(s, 0.6, 1.4, 8.3, [2.3, 6.0], [
     ["Loutchiana Marie", "Report, architecture, data dictionary"],
     ["Charbel Mazraani", "README, runbook, tests, demo"],
 ], size=14, row_h=0.62)
-for index, (number, label) in enumerate([("159", "automated tests passing (24 Nov, 1 skipped)"), ("5", "defects found and fixed, all logged"),
+for index, (number, label) in enumerate([("162", "automated tests passing (27 Nov, 1 skipped)"), ("5", "defects found and fixed, all logged"),
                                           ("6", "members, each presenting one step")]):
     shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, 9.3, 1.4 + index * 1.7, 3.45, 1.5, fill="14455A")
     text(s, 9.3, 1.4 + index * 1.7, 1.35, 1.5, number, size=40, bold=True, color=AMBER, font=HEAD, align=PP_ALIGN.CENTER,

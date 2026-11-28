@@ -112,3 +112,20 @@ Role: Delivery lead (technical report, architecture and data documentation, dash
 **Next step**
 - Rebuild the report and the slides when #39, #40 and #41 and the remaining sections are merged, and replace the figures of the findings that differ from the snapshot of 24 Nov.
 - Write the lessons learned (section 7) with Charbel after the rehearsals of 28 and 29 Nov, and finish the individual reflection.
+
+## Update of Sat 28 Nov 2026
+
+**Done**
+- Merged `main` with sections 4.4, 4.5, 5.2, 5.3 and 6, `docs/findings.md` and the new evidence.
+- Section 1: rewrote the principal findings and the implication sentence from `docs/findings.md`, and stated that they use the analysis snapshot of 25 Nov (205,500 complaints), while the reference full load stays 205,271.
+- Section 5.1: added the sentence on the integration defect caught by the reconciliation. Section 5.3: test result of 27 Nov (162 passed, 1 skipped). Appendix G: closed.
+- Rebuilt the report: 4,938 words in sections 1 to 7.
+- Slides: added the demo screenshots of steps 4 and 5, a findings slide with four findings, and the test count of 27 Nov.
+- Checked this machine: 205,271 curated complaints in `option=5` and 205,271 in MongoDB.
+
+**Problems**
+- Section 5.1 cites defect D-006, which is not yet in `docs/defect_log.md`.
+- The NiFi flow is in an open Pull Request (#45); the report and slides still describe it as not exported.
+
+**Next step**
+- Write the lessons paragraph of section 7 with Charbel after the rehearsal, add the screenshots of steps 3 and 7, then export the final report and the slides to PDF.
