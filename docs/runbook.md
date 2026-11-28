@@ -87,8 +87,8 @@ Running the same window twice does **not** create duplicates: records are dedupl
 
 The `pipeline` container runs `python -m ingestion.scheduler`. `COLLECTOR` in `.env` selects who collects:
 
-- **`COLLECTOR=python`:** the scheduler runs the Python collector every `SCHEDULE_HOURS` (24), then processes the run. Use this today, because the NiFi flow is not yet exported to the repository.
-- **`COLLECTOR=nifi`** (the code's default if the line is missing): NiFi collects on its own schedule, and the scheduler only processes collected runs, checking every `PENDING_CHECK_MINUTES`. Without a NiFi flow nothing is collected.
+- **`COLLECTOR=nifi`** (the default in `.env.example` and in the code): NiFi collects every day at 02:00 UTC (section 9), and the scheduler only processes the runs NiFi collected, checking every `PENDING_CHECK_MINUTES` (15) for new successful run logs. The NiFi flow must be imported and started, otherwise nothing is collected.
+- **`COLLECTOR=python`** (fallback, for example when NiFi is not available): the scheduler runs the Python collector every `SCHEDULE_HOURS` (24), then processes the run. Use only one collector at a time: with `COLLECTOR=python`, stop the NiFi flow. After changing `COLLECTOR` in `.env`, run `docker compose up -d pipeline` so the container reads it.
 - **Computer off at the scheduled time:** at start-up the scheduler collects at once if the last successful collection is older than `SCHEDULE_HOURS`. Missed runs are merged into one, two runs never overlap, and the window starts from the high-water mark minus `OVERLAP_DAYS`, so nothing is lost.
 - A failed run is retried by later passes, at most 3 times, then left for a person to investigate.
 - **Manual trigger** (`make pipeline-incremental`) uses the same collector and processing chain as the schedule, as the brief allows for the demo.
@@ -127,14 +127,16 @@ The report uses the names `freshness` and `reconciliation` since Joseph's PR #32
 
 ## 9. Apache NiFi
 
-The `nifi` service is on `main`, but the collection flow is **not yet exported** to `ingestion/nifi/`. The flow steps below (start, stop, run once, provenance) have not been verified.
+The collection flow is exported in `ingestion/nifi/cfpb_flow.json` (process group **CFPB API collection**, 16 processors); `ingestion/nifi/README.md` explains each step. Verified on 27 Nov 2026 with one successful and one failed run.
 
-- **Open the UI:** https://localhost:8443. NiFi needs 1 to 2 minutes to start: check `docker compose logs nifi` for the started message. The browser warns about a self-signed certificate on localhost: continue to the page.
+- **Open the UI:** https://localhost:8443/nifi. NiFi needs 1 to 2 minutes to start: check `docker compose logs nifi` for the started message. The browser warns about a self-signed certificate on localhost: continue to the page.
 - **Log in** with `NIFI_USERNAME` and `NIFI_PASSWORD` from `.env` (password 12 characters or more).
-- **Start or stop the flow:** select the process group `cfpb_flow` and use Start or Stop in the operate panel.
-- **Trigger a manual run:** right-click the first processor and choose **Run once**.
-- **Find a run in provenance:** menu (top right) > **Data Provenance**, search by time or by the run id attribute, open an event to see the content and attributes.
-- **If NiFi is not available:** use the Python fallback (`make pipeline-incremental`).
+- **Import the flow (once per machine):** drag the Process Group icon onto the canvas, click the upload icon and choose `ingestion/nifi/cfpb_flow.json` (also mounted read-only in the container at `/opt/nifi/nifi-current/project-flows/`).
+- **Enter the MinIO keys again:** NiFi never exports sensitive values. Inside the group: right-click the canvas > Controller Services > **MinIO credentials** > Edit: Access Key ID `${MINIO_ROOT_USER}`, Secret Access Key `${MINIO_ROOT_PASSWORD}`. Apply, then Enable.
+- **Start or stop the flow:** right-click inside the group > Start (or Stop). Started, it runs every day at 02:00 UTC. A high-water mark must exist first (`state/high_water_mark.json`, created when the historical load is processed).
+- **Trigger a manual run:** right-click **GenerateFlowFile** > **Run Once**. A few seconds later the raw pages are in `raw/cfpb/api/ingest_date=.../run_id=.../` and the run log in `logs/ingestion/`. The scheduler processes it within 15 minutes, or at once with `docker compose run --rm pipeline python -m ingestion.pipeline --mode pending`.
+- **Find a run in provenance:** right-click a processor (for example **Save raw page**) > View data provenance, or menu (top right) > Data Provenance; search by time or by the `run_id` attribute and open an event to see the content and attributes.
+- **If NiFi is not available:** set `COLLECTOR=python` (section 6) or run the Python fallback by hand (`make pipeline-incremental`).
 
 ## 10. MongoDB: inspect and rebuild indexes
 
@@ -179,6 +181,8 @@ Our collector, unlike a tool such as Sqoop that must clean and restart a failed 
 |---|---|
 | A run failed in collection | Read the run log (section 7), fix the cause (for example network), then continue from the last saved page with `docker compose run --rm pipeline python -m ingestion.incremental --resume <run_id>` and process it with `docker compose run --rm pipeline python -m ingestion.pipeline --mode process --run-id <run_id>`. Or run `make pipeline-incremental` again: the high-water mark did not move. |
 | Spark stopped with exit code 1 (quality gate) | Open `quality/run_id=<run_id>/quality_report.json` and `quarantine/run_id=<run_id>/` to see which rule failed and which records. Nothing was published. Fix the cause, then run `make process SOURCE=<full_load or api> RUN_ID=<run_id>` again. |
+| A NiFi run failed | Its run log has `outcome: failed` and the reason in `http.errors` (for example `HTTP 200 but the response is not valid JSON`, `pagination is not advancing`, or an HTTP status after the retries). The high-water mark did not move. Fix the cause (network, URL in `.env`), then **Run Once** on GenerateFlowFile (section 9): the new run covers the same window. |
+| The chain does not start because the lock is held (a container was stopped during a run) | Make sure no chain is running, then: `docker compose stop pipeline`, `docker compose run --rm pipeline python -c "from ingestion import pipeline; pipeline.release_lock(); print('lock released')"`, run the step again, `docker compose start pipeline`. A lock older than 6 hours is ignored automatically. |
 | The load into MongoDB failed | Run `make load RUN_ID=<run_id>` again. Upserts make the rerun safe. |
 | The high-water mark must be reset | Show it: `docker compose run --rm pipeline python -m ingestion.update_hwm --show`. Reset it: `docker compose run --rm pipeline python -m ingestion.update_hwm --reset YYYY-MM-DD --reason "why"`. Every change is kept in `state/hwm_history/`. |
 | Indexes are missing or slow | Rebuild them (section 10). |
@@ -201,12 +205,13 @@ MongoDB runs as a single node: a failure of that container means recovery by rer
 | Slow or interrupted image build (`Read timed out`, hash mismatch) | Run `make up` again: downloads resume automatically. Use a stable connection; the first build takes 10 to 25 minutes. |
 | `pull access denied for cfpb-pipeline` during `make up` | Only a warning: Compose builds this image locally right after. |
 | NiFi page does not open right after `make up` | NiFi needs 1 to 2 minutes to start. Check `docker compose logs nifi`. |
+| NiFi processors show `invalid` after importing the flow, or S3 errors (`Access Denied`) | The MinIO keys are not exported: enter them again and enable **MinIO credentials** (section 9). |
+| The CFPB API answers HTTP 403 | The firewall blocks some User-Agents. Do not set a custom agent: the Python collector sends the default one, and NiFi sends `python-requests/2.34.2` (see `docs/api_notes.md`). |
 | Pushing to GitHub gives `403 ... denied to <another account>` | Run `git remote set-url origin https://<your-username>@github.com/Joseph-Nasr-USJ/cfpb-money-transfers-platform.git` and push again. |
 
 ## 14. Open items for this runbook
 
 | Item | From |
 |---|---|
-| Export the NiFi flow to `ingestion/nifi/`, then verify section 9 | Marwa, Joseph |
 | Confirm the MongoDB steps of section 10 | Christopher |
 | Verify every command on a clean machine and record it | Charbel |
