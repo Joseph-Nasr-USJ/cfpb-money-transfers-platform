@@ -1,0 +1,124 @@
+# NiFi end-to-end evidence, 27 Nov 2026
+
+## Successful run
+{
+  "run_id": "20261127T152439Z_api",
+  "run_type": "api",
+  "collector": "nifi",
+  "started_at": "2026-11-27T15:24:39Z",
+  "finished_at": "2026-11-27T15:24:43Z",
+  "endpoint": "https://www.consumerfinance.gov/data-research/consumer-complaints/search/api/v1/",
+  "params": {
+    "product": [
+      "Money transfer, virtual currency, or money service",
+      "Money transfers",
+      "Virtual currency",
+      "Prepaid card\u2022Mobile wallet"
+    ],
+    "date_received_min": "2026-11-02",
+    "date_received_max": "2026-11-28",
+    "size": 100,
+    "sort": "created_date_desc"
+  },
+  "window": {
+    "start": "2026-11-02",
+    "end": "2026-11-27"
+  },
+  "pagination": {
+    "method": "search_after",
+    "page_size": 100,
+    "pages_fetched": 20,
+    "last_offset": 1931,
+    "search_after": "1793579583000_31622876",
+    "expected_total": 1931
+  },
+  "http": {
+    "last_status": 200,
+    "retries": 0,
+    "errors": []
+  },
+  "outcome": "success",
+  "raw_paths": [
+    "raw/cfpb/api/ingest_date=2026-11-27/run_id=20261127T152439Z_api/response_1.json",
+    "raw/cfpb/api/ingest_date=2026-11-27/run_id=20261127T152439Z_api/response_2.json",
+    "raw/cfpb/api/ingest_date=2026-11-27/run_id=20261127T152439Z_api/response_3.json",
+    "raw/cfpb/api/ingest_date=2026-11-27/run_id=20261127T152439Z_api/response_4.json",
+    "raw/cfpb/api/ingest_date=2026-11-27/run_id=20261127T152439Z_api/response_5.json",
+    "raw/cfpb/api/ingest_date=2026-11-27/run_id=20261127T152439Z_api/response_6.json",
+    "raw/cfpb/api/ingest_date=2026-11-27/run_id=20261127T152439Z_api/response_7.json",
+    "raw/cfpb/api/ingest_date=2026-11-27/run_id=20261127T152439Z_api/response_8.json",
+    "raw/cfpb/api/ingest_date=2026-11-27/run_id=20261127T152439Z_api/response_9.json",
+    "raw/cfpb/api/ingest_date=2026-11-27/run_id=20261127T152439Z_api/response_10.json",
+    "raw/cfpb/api/ingest_date=2026-11-27/run_id=20261127T152439Z_api/response_11.json",
+    "raw/cfpb/api/ingest_date=2026-11-27/run_id=20261127T152439Z_api/response_12.json",
+    "raw/cfpb/api/ingest_date=2026-11-27/run_id=20261127T152439Z_api/response_13.json",
+    "raw/cfpb/api/ingest_date=2026-11-27/run_id=20261127T152439Z_api/response_14.json",
+    "raw/cfpb/api/ingest_date=2026-11-27/run_id=20261127T152439Z_api/response_15.json",
+    "raw/cfpb/api/ingest_date=2026-11-27/run_id=20261127T152439Z_api/response_16.json",
+    "raw/cfpb/api/ingest_date=2026-11-27/run_id=20261127T152439Z_api/response_17.json",
+    "raw/cfpb/api/ingest_date=2026-11-27/run_id=20261127T152439Z_api/response_18.json",
+    "raw/cfpb/api/ingest_date=2026-11-27/run_id=20261127T152439Z_api/response_19.json",
+    "raw/cfpb/api/ingest_date=2026-11-27/run_id=20261127T152439Z_api/response_20.json"
+  ],
+  "record_count": 1931,
+  "sha256": null,
+  "source_meta": {
+    "last_indexed": "2026-11-27T12:00:00-05:00"
+  },
+  "high_water_mark_used": {
+    "date_received_max": "2026-11-23"
+  },
+  "high_water_mark_next": {
+    "date_received_max": "2026-11-25",
+    "complaint_id_max": null
+  }
+}
+
+## Failed run (wrong URL test)
+{
+  "run_id": "20261127T204146Z_api",
+  "run_type": "api",
+  "collector": "nifi",
+  "started_at": "2026-11-27T20:41:46Z",
+  "finished_at": "2026-11-27T20:41:47Z",
+  "endpoint": "https://www.consumerfinance.gov/data-research/consumer-complaints/search/api/v1/",
+  "params": {
+    "product": [
+      "Money transfer, virtual currency, or money service",
+      "Money transfers",
+      "Virtual currency",
+      "Prepaid card\u2022Mobile wallet"
+    ],
+    "date_received_min": "2026-11-04",
+    "date_received_max": "2026-11-28",
+    "size": 100,
+    "sort": "created_date_desc"
+  },
+  "window": {
+    "start": "2026-11-04",
+    "end": "2026-11-27"
+  },
+  "pagination": {
+    "method": "search_after",
+    "page_size": 100,
+    "pages_fetched": 0,
+    "last_offset": 0,
+    "search_after": "none",
+    "expected_total": null
+  },
+  "http": {
+    "last_status": 200,
+    "retries": 0,
+    "errors": [
+      "HTTP 200 but the response is not valid JSON"
+    ]
+  },
+  "outcome": "failed",
+  "raw_paths": [],
+  "record_count": 0,
+  "sha256": null,
+  "high_water_mark_used": {
+    "date_received_max": "2026-11-25"
+  },
+  "high_water_mark_next": null
+}
