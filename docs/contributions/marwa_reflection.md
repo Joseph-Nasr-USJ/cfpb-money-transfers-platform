@@ -2,7 +2,7 @@
 
 ## My role
 
-My job was to bring the data into the platform: everything after mine depends on it. If my part collects the wrong complaints, misses some, or changes a raw file, then Joseph's Spark job, the MongoDB load and the dashboard all show wrong numbers, and nobody downstream can see why. So I built the historical full load of the CFPB file (369,859,546 bytes, 19,397,176 records, checked with SHA-256 and never overwritten in `raw/`), the stratified sample, the incremental collector with its high-water mark, and the pipeline runner and scheduler. When the team chose Apache NiFi as the main collector on 23 November, I also built the NiFi flow that now runs every day at 02:00 UTC.
+My job was to bring the data into the platform: everything after mine depends on it. If my part collects the wrong complaints, misses some, or changes a raw file, then Joseph's Spark job, the MongoDB load and the dashboard all show wrong numbers, and nobody downstream can see why. So I built the historical full load of the CFPB file (371,218,594 bytes on 24 November, 19,397,176 records, checked with SHA-256 and never overwritten in `raw/`), the stratified sample, the incremental collector with its high-water mark, and the pipeline runner and scheduler. When the team chose Apache NiFi as the main collector on 23 November, I also built the NiFi flow that now runs every day at 02:00 UTC.
 
 ## The hardest part: building the NiFi flow
 
@@ -21,3 +21,7 @@ What cost me the most was setup and waiting. The first installation took more th
 ## What I learned
 
 Before 17 November I had never built a data flow in NiFi or used Docker for real work. Now I can build a NiFi flow with loops, retries and error branches, use environment variables instead of hard-coded values, and export it without secrets so a teammate can import it. With Docker, I can start the platform, read the logs of a container, and fix problems such as a stale lock left by a stopped container. I also learned that the documentation of an API is not enough: you have to test how it really behaves and write down what you find, as I did in `docs/api_notes.md`.
+
+## Use of AI
+
+I used Claude as an assistant to guide me step by step, draft code, tests and documents, and help me write this reflection from my own answers. I ran every command, test and NiFi run myself, checked the results, and I am responsible for what I submit.
