@@ -128,4 +128,4 @@ Role: Delivery lead (technical report, architecture and data documentation, dash
 - The NiFi flow is in an open Pull Request (#45); the report and slides still describe it as not exported.
 
 **Next step**
-- Write the lessons paragraph of section 7 with Charbel after the rehearsal, add the screenshots of steps 3 and 7, then export the final report and the slides to PDF.
+- Confirm with Charbel after the rehearsal the lessons paragraph of section 7 (drafted from the test plan, the defect log and the contribution logs), add the screenshots of steps 3 and 7, then export the final report and the slides to PDF.

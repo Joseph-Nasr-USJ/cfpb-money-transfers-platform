@@ -14,4 +14,4 @@ from the contribution logs (docs/contributions/) and the checkpoint notes (docs/
 
 **Next improvement.** A MongoDB replica set with automatic primary election and majority writes, so that losing one node no longer means rebuilding the database. Sharding is not needed at about 200,000 documents.
 
-**What we would do differently.** [TO COMPLETE with Charbel after the rehearsals: one or two lessons about planning, integration and testing.]
+**What we would do differently.** Merge each component earlier, because documents and checks waited for late merges. Compare the code with the shared contracts at every merge, and try a path change on a machine that already holds data. Write the end-to-end test and run the clean-machine check as soon as the chain first works, not in the last week.
