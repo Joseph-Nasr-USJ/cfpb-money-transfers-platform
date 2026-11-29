@@ -38,4 +38,4 @@ Four core sub-products are compared throughout: domestic (US) money transfer, in
 | Q4 | How do response categories and timely-response rates differ by sub-product and among the largest companies by share? | full history |
 | Q5 | Which states show different issue profiles (optionally per 100,000 residents)? | full history |
 
-Q1 and Q5 also use Spark MLlib descriptively (issue-share trends, K-means groups of states). Each answer shows raw counts and percentages within each group, with its caution.
+Q1 and Q5 also use Spark MLlib descriptively (issue-share trends, K-means groups of states). Each answer shows raw counts and percentages within each group, with its caution. Section 6 gives headline figures; the dashboard adds Q2 over time and a Q4 company filter.

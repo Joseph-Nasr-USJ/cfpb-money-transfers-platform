@@ -1,6 +1,6 @@
 # Architecture
 
-**Owner:** Loutchiana Marie | **Status:** written Sat 21 Nov 2026 from the code on `main` (PR #18) and the team plan; updated Mon 23 Nov 2026 after the NiFi and Redis services were merged (PR #27) and after a full run on the real CFPB file. Components still to be merged (NiFi flow, collectors, dashboard) are marked **target** in sections 6 and 12.
+**Owner:** Loutchiana Marie | **Status:** written Sat 21 Nov 2026 from the code on `main` (PR #18) and the team plan; updated Mon 23 Nov 2026 after the NiFi and Redis services were merged (PR #27) and after a full run on the real CFPB file. Updated Sun 29 Nov 2026 after the NiFi flow was merged (PR #45): every component of this document is on `main`.
 
 ## 1. Purpose and scope
 
@@ -107,7 +107,7 @@ quality/run_id=<run_id>/quality_report.json
 | `minio` | Object storage for the raw, curated, quarantine and quality zones | 9000 (S3 API), 9001 (web console) |
 | `minio-init` | One-shot job that creates the bucket `cfpb-lake`, then exits with code 0 | none |
 | `mongo` | MongoDB 7.0, the serving layer | 27017 |
-| `nifi` | Apache NiFi: scheduled collection into MinIO, web UI, provenance of every run (service on `main` since PR #27; the exported flow is still **target**) | 8443 (HTTPS, 127.0.0.1) |
+| `nifi` | Apache NiFi: scheduled collection into MinIO, web UI, provenance of every run (service since PR #27, exported flow since PR #45) | 8443 (HTTPS, 127.0.0.1) |
 | `pipeline` | One image with Python 3.11, Java 17 and PySpark 3.5.9: Spark in local mode, the loader, the processing chain and the Python fallback collectors | none |
 | `redis` | Cache for dashboard queries; in memory only, 256 MB, least recently used keys removed first (service on `main` since PR #27) | 6379 (127.0.0.1) |
 | `dashboard` | Streamlit, reads MongoDB only | 8501 |
@@ -120,7 +120,7 @@ All ports are bound to `127.0.0.1`, so the stack is reachable only from the loca
 
 ## 7. Technology choices and the alternatives considered
 
-**Collection: Apache NiFi, with a Python fallback (Session 2).** NiFi is an industry-standard tool for directed graphs of routing and transformation, with a scheduler and a **provenance repository** that records every run. It fits the need exactly: `InvokeHTTP` fetches the CSV ZIP and the API pages, `PutS3Object` writes them into MinIO, `CryptographicHashContent` computes the checksum, and a CRON schedule starts the flow every 24 hours. The lecturer prefers course tools, and the brief allows NiFi or Python. Kafka (publish and subscribe streams) and Flume (log collection) serve streaming and log collection, which the brief rules out; Sqoop moves data between relational databases and HDFS, and Session 2 notes its weak failure handling (partial imports, no pause and resume). Our collector is designed against those weaknesses: saved pagination state, bounded retries, explicit run outcomes and idempotent reruns. The tested Python collector stays as the fallback and uses the same raw paths and run logs.
+**Collection: Apache NiFi, with a Python fallback (Session 2).** NiFi is an industry-standard tool for directed graphs of routing and transformation, with a scheduler and a **provenance repository** that records every run. It fits the need exactly: `InvokeHTTP` fetches the API pages, `PutS3Object` writes them into MinIO, `RetryFlowFile` bounds the retries, and a CRON schedule starts the flow every 24 hours (the one-off full CSV download is a Python script). The lecturer prefers course tools, and the brief allows NiFi or Python. Kafka (publish and subscribe streams) and Flume (log collection) serve streaming and log collection, which the brief rules out; Sqoop moves data between relational databases and HDFS, and Session 2 notes its weak failure handling (partial imports, no pause and resume). Our collector is designed against those weaknesses: saved pagination state, bounded retries, explicit run outcomes and idempotent reruns. The tested Python collector stays as the fallback and uses the same raw paths and run logs.
 
 **Raw storage: MinIO (Session 3.1).** Raw files are whole objects (a ZIP, a CSV, JSON pages) that are written once and read in bulk, which is the object-storage role. HDFS and Ceph need a cluster and add operations without a benefit at about 200,000 records. MinIO speaks the S3 protocol, so Spark reads and writes it through the S3A connector (`s3a://cfpb-lake/...`). The ZIP uses file-level compression and is generally not splittable, so we keep the original ZIP for preservation and also store the extracted CSV for processing.
 
@@ -169,16 +169,16 @@ Secrets are never in code: they are read from `.env` (placeholders in `.env.exam
 - **Batch latency** of up to 24 hours is accepted by design.
 - The data is **not a random sample** (Session 1, inferential analytics), so the platform describes complaints in this database and does not generalise to all consumers.
 
-## 12. Implementation status and known gaps (Mon 23 Nov 2026)
+## 12. Implementation status and known gaps (Sun 29 Nov 2026)
 
 | Item | State |
 |---|---|
 | Docker stack (`minio`, `minio-init`, `mongo`, `pipeline` image), Makefile, reference files | on `main` |
-| Spark schema, transforms, quality gate, Spark job; MongoDB loader, indexes, queries, benchmark | on `main` (42 tests passed on 21 Nov in Charbel's run; 57 passed on 22 Nov and 159 passed, 1 skipped on 24 Nov with `make test` on my machine, the latter on the merged code) |
+| Spark schema, transforms, quality gate, Spark job; MongoDB loader, indexes, queries, benchmark | on `main` (42 tests passed on 21 Nov in Charbel's run; 57 passed on 22 Nov and 159 passed, 1 skipped on 24 Nov with `make test` on my machine; 162 passed, 1 skipped on 27 Nov, `docs/evidence/test_results_2026-11-27.txt`) |
 | Metric definitions, README, runbook, test plan, defect log, demo script | on `main` |
 | Python collectors (historical, incremental), sample script, API notes and their tests | on `main` (Marwa, PR #33, merged 24 Nov), together with the scheduler, the pipeline chain and the high-water mark update |
 | `nifi` and `redis` services, `.env` settings, `make ml` target | on `main` (Joseph, PR #27, merged 22 Nov) |
-| NiFi flow (exported to `ingestion/nifi/`) | in progress (Marwa, Joseph); `ingestion/nifi/` is still empty on `main` |
+| NiFi flow (exported to `ingestion/nifi/`) | on `main` (Marwa, PR #45, merged 28 Nov); one successful and one failed run on 27 Nov (`docs/evidence/nifi_end_to_end_2026-11-27.txt`) |
 | Analysis scripts, Spark MLlib scripts, dashboard | on `main` (Perla, PR #28, merged); not yet checked by me on a full run |
 
 The two differences between the contract and the code that this section listed on 23 Nov are closed on `main`:

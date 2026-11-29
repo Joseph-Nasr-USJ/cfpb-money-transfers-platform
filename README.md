@@ -48,7 +48,7 @@ flowchart LR
   MG --> DB["Streamlit dashboard<br/>port 8501"]
 ```
 
-The diagram shows the Python collectors. In the final design Apache NiFi (`ingestion/nifi/`) starts the collection every 24 hours and keeps the provenance of every run, and these Python collectors are the fallback; Redis sits between the dashboard and MongoDB as a cache. The `nifi` and `redis` services are being added (see [Project status](#project-status)).
+The diagram shows the Python collectors. In the final design Apache NiFi (`ingestion/nifi/`) starts the collection every 24 hours and keeps the provenance of every run, and these Python collectors are the fallback; Redis sits between the dashboard and MongoDB as a cache. The `nifi` and `redis` services are part of the Docker stack (see [Project status](#project-status)).
 
 The layers follow the Conceptual Big Data Framework from the course: collection, storage, processing, serving, analytics and visualisation. The full architecture document, with the reason for every component, is [docs/architecture.md](docs/architecture.md) (Loutchiana Marie); the diagram image goes in `docs/images/architecture.png`.
 
@@ -118,7 +118,7 @@ Expected: `minio` and `mongo` are `running (healthy)`, and `minio-init` has `exi
 ```
 make test
 ```
-Expected: a summary line ending in `passed` with no failures (`159 passed, 1 skipped` on Tue 24 Nov 2026; the number grows as components are merged). It takes about 1 to 2 minutes. The dated results are saved in `docs/evidence/`.
+Expected: a summary line ending in `passed` with no failures (`162 passed, 1 skipped` on Fri 27 Nov 2026; the number grows as components are merged). It takes about 1 to 2 minutes. The dated results are saved in `docs/evidence/`.
 
 **7. See every command:** run `make` with no argument.
 
@@ -156,7 +156,7 @@ Run every command from the repository root. Commands that run Python start a tem
 | `minio-init` | One-shot job that creates the bucket `cfpb-lake`, then exits with code 0 | none |
 | `mongo` | MongoDB 7.0, the serving layer (database `cfpb_money_transfers`) | 27017 |
 | `pipeline` | Python 3.11 + Java 17 + PySpark 3.5.9 (Spark in local mode): collectors, Spark job, loader, 24-hour scheduler | none |
-| `nifi` | Apache NiFi: scheduled collection into MinIO, web UI, provenance of every run (the flow itself is not exported yet) | 8443 (HTTPS) |
+| `nifi` | Apache NiFi: scheduled collection into MinIO, web UI, provenance of every run (flow in `ingestion/nifi/`) | 8443 (HTTPS) |
 | `redis` | Cache for the dashboard queries | 6379 |
 | `dashboard` | Streamlit dashboard, reads MongoDB only | 8501 |
 
@@ -166,7 +166,7 @@ All ports are bound to `127.0.0.1`: only your own laptop can reach them. The rep
 
 ## Project status
 
-Updated Tue 24 Nov 2026. Everything marked on `main` is merged.
+Updated Sun 29 Nov 2026. Everything marked on `main` is merged.
 
 | Component | Status |
 |---|---|
@@ -177,7 +177,7 @@ Updated Tue 24 Nov 2026. Everything marked on `main` is merged.
 | MongoDB loader, indexes, queries, benchmark, model document (`database/`, `docs/mongodb_model.md`) | ✅ on `main` |
 | Metric definitions (`docs/metrics.md`) | ✅ on `main` |
 | Historical and incremental Python collectors, scheduler, pipeline chain, sample script (`ingestion/`, the fallback) | ✅ on `main` (Marwa, PR #33) |
-| Apache NiFi flow (`ingestion/nifi/`) | in progress (Marwa, Joseph): export of the flow into the folder |
+| Apache NiFi flow (`ingestion/nifi/`) | ✅ on `main` (Marwa, PR #45) |
 | `nifi` and `redis` services in `docker-compose.yml` | ✅ on `main` (Joseph, PR #27) |
 | Analysis scripts, Spark MLlib scripts and dashboard (`analytics/`, `dashboard/`) | ✅ on `main` (Perla, PR #28) |
 
@@ -185,7 +185,7 @@ Notes:
 
 - The `pipeline` container runs `ingestion/scheduler.py`: a collection every `SCHEDULE_HOURS` (24) with the collector selected by `COLLECTOR` (`python` or `nifi`), followed by the Spark job and the MongoDB load. Check it with `docker compose logs pipeline`.
 - The Spark job, the loader and the benchmark read from MinIO, so a raw run must exist first: `make pipeline-full` (historical file) or `make sample` (about 1,000 rows).
-- NiFi is available at https://localhost:8443. Until its flow is exported to `ingestion/nifi/`, the Python collector is the collection path.
+- NiFi is available at https://localhost:8443/nifi. Import the flow once and enter the MinIO keys ([ingestion/nifi/README.md](ingestion/nifi/README.md)); with `COLLECTOR=python` the Python collector replaces it.
 - Curated data is written to `curated/complaints/option=5/year=YYYY/month=MM/` (shared module `processing/paths.py`); the quality report names its dimensions uniqueness, completeness, validity, consistency, freshness and reconciliation.
 
 ## Folder structure

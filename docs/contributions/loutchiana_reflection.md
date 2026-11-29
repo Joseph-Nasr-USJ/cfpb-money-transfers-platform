@@ -26,8 +26,8 @@ I also learned to compare the documents with the code and not with the plan. The
 
 The data is a set of complaints, not a random sample, with no confirmed fraud and no transaction denominators. The report and the dashboard therefore describe and compare; they do not rank companies, explain causes or forecast. The dashboard now shows my texts, and I changed two of them after the data showed that no complaint in the domain has a sub-issue and that about 5% have no state.
 
-Still open at the time of writing: the NiFi flow is not exported, so the Python collector is the working path; the lecturer has not approved the legacy product labels; and the findings and some report sections were still waiting to be merged.
+Still open at the time of writing: the lecturer has not approved the legacy product labels, and the automated end-to-end test and the clean-machine check are not recorded.
 
 ## Next improvement
 
-For the platform, a MongoDB replica set and a scheduled run with the exported NiFi flow. For myself, an earlier start and a shared checklist of deadlines for the section owners.
+For the platform, a MongoDB replica set and an automated end-to-end test. For myself, an earlier start and a shared checklist of deadlines for the section owners.

@@ -38,7 +38,7 @@ Each appendix points to a file of the repository that its owner maintains. Excer
 | D | Sample quality report and the reconciliation of one run | `docs/images/minio_quality_report.png`; `docs/evidence/run_20261124T135857Z_full/quality_report.json` (run of 24 Nov) | Joseph |
 | E | Sample curated output | `docs/images/minio_curated_parquet.png`; `docs/evidence/curated_sample_2025-10.csv` (20 curated complaints received in October 2025, every curated field including the lineage columns) | Joseph |
 | F | MongoDB model, indexes and the aggregation queries A1 to A8 | `docs/mongodb_model.md`, `database/queries.py`, `docs/images/mongodb_collections_indexes.png` | Christopher |
-| G | Index benchmark before and after | `docs/evidence/benchmark.md` | Christopher |
+| G | Index benchmark before and after | `docs/evidence/benchmark.md` (before and after indexing on three queries, 205,782 complaints loaded on 26 Nov) | Christopher |
 | H | Metric definitions and findings | `docs/metrics.md`, `docs/findings.md` | Perla |
 | I | Test plan, test results and defect log | `docs/test_plan.md`, `docs/evidence/test_results_*.txt`, `docs/defect_log.md` | Charbel |
 | J | Rerun (idempotency) evidence | `docs/evidence/idempotency.md` | Joseph |

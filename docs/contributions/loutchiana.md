@@ -129,3 +129,18 @@ Role: Delivery lead (technical report, architecture and data documentation, dash
 
 **Next step**
 - Confirm with Charbel after the rehearsal the lessons paragraph of section 7 (drafted from the test plan, the defect log and the contribution logs), add the screenshots of steps 3 and 7, then export the final report and the slides to PDF.
+
+## Update of Sun 29 Nov 2026
+
+**Done**
+- Merged `main` with the NiFi flow (#45), Marwa's defect rows and reflection (#46) and Christopher's step 6 screenshots (#47).
+- Updated the report (sections 1, 4.1, 5.3 and 7), the architecture document and diagram, the README, the slides and my reflection: NiFi is the daily collector with Python as fallback, and the defect log has twelve entries.
+- Section 7: rewrote the lessons with Charbel's input. Appendix G: described the index benchmark.
+- Trimmed the report to the limit of 5,000 words, without removing figures or cautions, and exported the report and the slides.
+
+**Problems**
+- Section 6 gives only headline figures for Q2 and Q4; section 2 now says what the dashboard adds.
+- The step 3 command of the demo script still describes the NiFi flow as not exported.
+
+**Next step**
+- Rehearse step 1 and make the last corrections after the team's review.
