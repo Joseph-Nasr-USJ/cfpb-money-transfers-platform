@@ -63,11 +63,12 @@ Expected: `minio` and `mongo` healthy (plus `nifi` and `redis` once merged), `mi
   ```
   docker compose run --rm pipeline python -c "from ingestion import minio_utils as m; print(sorted(k for k in m.list_keys('logs/ingestion/') if k.endswith('_api.json'))[-1])"
   ```
-- **Fallback** (Python collector): collect a short window and note the `run_id` printed on the last line. Collection only: do not use `make pipeline-incremental` here, because it also runs Spark and the load and step 4 needs the run still unprocessed:
+- **Fallback** (Python collector, collection only):
   ```
   docker compose run --rm pipeline python -m ingestion.incremental --start 2026-10-20 --end 2026-10-21
   ```
-- **Say:** "The run uses a bounded date window starting at the high-water mark minus the overlap, pagination, timeouts and bounded retries. Each response is stored in MinIO before it is processed. The run log records the run id, window, HTTP status, retries, outcome, record count and checksum. The high-water mark moves only after a successful run, and an empty success is different from a failed request."
+  Do not use `make pipeline-incremental` here, because it also runs Spark and the load and step 4 needs the run still unprocessed.
+- **Say:** "Apache NiFi runs this collection every day at 02:00 UTC; here we trigger it once. The run uses a bounded date window starting at the high-water mark minus the overlap, pagination, timeouts and bounded retries. Each response is stored in MinIO before it is processed. The run log records the run id, window, HTTP status, retries, outcome, record count and checksum. The high-water mark moves only after a successful run, and an empty success is different from a failed request."
 - **Expected result:** a new `raw/cfpb/api/ingest_date=.../run_id=.../response_*.json` and `logs/ingestion/run_id=<run_id>.json` in MinIO; note the `run_id`.
 - **Backup:** screenshots of the raw folder and the run log: `docs/evidence/demo/step3_*.png`.
 
