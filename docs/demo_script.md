@@ -121,20 +121,41 @@ make process SOURCE=api RUN_ID=$r 2>$null | Select-Object -Last 1; make load RUN
 - **Backup:** `docs/evidence/idempotency.md` and `docs/evidence/demo/step5_counts.png`.
 - **After the demo:** `docker compose start pipeline` restarts the scheduler. It will process the run of step 3 once more and move the high-water mark, which changes nothing because the run is idempotent.
 
+
 ## Step 6. MongoDB collections, indexes, one aggregation (Christopher, 2:00)
 
-- **Show:** the collections, the indexes and one aggregation, in `mongosh` or MongoDB Compass (`mongodb://localhost:27017`).
-- **Command:**
+- **Show:** the MongoDB collections, the five compound indexes and one live aggregation based on A8 (issue distribution by state) from `database/queries.py`.
+
+- **Command:** open CMD in the repository root and enter MongoDB:
+
   ```
   docker compose exec mongo mongosh
+  ```
+
+  Inside `mongosh`, run these commands in order:
+
+  ```
   use cfpb_money_transfers
   show collections
-  db.complaints.getIndexes()
+  db.complaints.getIndexes().map(i => i.name)
   ```
-  then one of the aggregations A1 to A8 from `database/queries.py` (Christopher to confirm which one and the exact line to paste). The before-and-after index measurement is in `docs/evidence/benchmark.md`.
-- **Say:** "One document per complaint with the Complaint ID as `_id` and native dates. Compound indexes match the dashboard filters, equality field first and then the date. Every aggregation starts with `$match` so the indexes are used."
-- **Expected result:** the collections listed, the indexes shown and a result in a fraction of a second.
-- **Backup:** `docs/evidence/demo/step6_*.png`.
+
+  Then run this one-line aggregation to display the five most frequent complaint issues in California:
+
+  ```javascript
+  db.complaints.aggregate([{$match:{state:"CA"}},{$group:{_id:"$issue",complaint_count:{$sum:1}}},{$sort:{complaint_count:-1}},{$limit:5}]).toArray()
+  ```
+
+- **Say:** "I was responsible for the MongoDB serving layer. We store one document per complaint, using the Complaint ID as the unique identifier and native dates for accurate filtering. We also maintain monthly and company-year aggregate collections for the dashboard. I created five compound indexes to support frequently used filters such as state, company and date. This query demonstrates a simplified version of A8. It filters complaints from California, groups them by issue, counts the complaints and displays the five most frequent issues. These are complaint counts, not estimates of total consumer problems."
+
+- **Performance evidence:** `docs/evidence/benchmark.md` records before-and-after index measurements. The three tested query patterns improved from 105.5 to 5.0 ms, 98.0 to 36.0 ms and 72.0 to 13.0 ms, respectively. Index usage depends on the query and MongoDB's query planner.
+
+- **Expected result:** `complaints`, `agg_monthly` and `agg_company_year` appear among the collections. The indexes include `_id_` and five project compound indexes. The aggregation returns up to five issues with their complaint counts.
+
+- **Backup screenshots:**
+  - `docs/evidence/demo/step6_collections_indexes.png` — MongoDB collections and indexes.
+  - `docs/evidence/demo/step6_aggregation.png` — A8 aggregation command and actual results.
+
 
 ## Step 7. Dashboard: Q1 and Q2 (Perla, 2:00)
 
