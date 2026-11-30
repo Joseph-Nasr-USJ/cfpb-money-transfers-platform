@@ -1,6 +1,6 @@
 # Demo script
 
-Owner: Charbel Mazraani (coordinator). The live demonstration of the Banking Complaints Data Platform, option 5 (Money Transfers and Digital Payments): **15 minutes plus 5 minutes of questions**, on **Monday 30 November 2026**. Eight steps, one presenter each, as in brief V2 section 11.
+Owner: Charbel Mazraani (coordinator). The live demonstration of the Banking Complaints Data Platform, option 5 (Money Transfers and Digital Payments): **15 minutes plus 5 minutes of questions**, on **Friday 4 December 2026**. Eight steps, one presenter each, as in brief V2 section 11.
 
 **Updated Fri 27 Nov 2026.** Open points are listed at the end. Every step needs a backup screenshot in `docs/evidence/demo/` in case the live step fails.
 
@@ -193,4 +193,4 @@ Each presenter answers questions on their own step; anyone can be asked about an
 | Aggregation chosen and live query (step 6) | Christopher | Sat 28 Nov |
 | Check the dashboard answers Q1 and Q2 (step 7) | Perla | Sat 28 Nov |
 | Backup screenshots for every step in `docs/evidence/demo/` | each presenter | Fri 27 Nov |
-| Timing check and trim to 15:00 | Charbel, all | rehearsals Sat 28 and Sun 29 Nov |
+| Timing check and trim to 15:00 | Charbel, all | rehearsals before Fri 4 Dec |

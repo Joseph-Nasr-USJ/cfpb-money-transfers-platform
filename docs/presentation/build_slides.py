@@ -225,7 +225,7 @@ background(s, NAVY)
 text(s, 0.9, 1.5, 11.5, 1.6, "Banking Complaints Data Platform", size=48, bold=True, color=WHITE, font=HEAD,
      anchor=MSO_ANCHOR.BOTTOM, name="Title")
 text(s, 0.9, 3.25, 11.5, 0.7, "Option 5: Money Transfers and Digital Payments", size=28, color="9ED8CF", font=HEAD)
-text(s, 0.9, 4.35, 11.5, 0.5, "Group 5  |  020IABDM2 Big Data Frameworks  |  ESIB, USJ  |  30 November 2026", size=18, color=WHITE)
+text(s, 0.9, 4.35, 11.5, 0.5, "Group 5  |  020IABDM2 Big Data Frameworks  |  ESIB, USJ  |  4 December 2026", size=18, color=WHITE)
 text(s, 0.9, 5.0, 11.5, 0.9, "Marwa Zeineddine, Joseph Nasr, Christopher Al Hassrouty, Perla Boustany, Loutchiana Marie, "
      "Charbel Mazraani", size=16, color="C9D6DC")
 s.notes_slide.notes_text_frame.text = ("Good morning. We are Group 5 and we chose option 5: money transfers and digital payments. "
