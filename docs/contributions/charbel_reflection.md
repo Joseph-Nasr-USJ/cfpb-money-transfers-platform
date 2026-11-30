@@ -4,41 +4,30 @@ Role: Delivery Lead. Group 5, option 5, Money Transfers and Digital Payments.
 
 ## What I was responsible for
 
-<!-- About 100 words.
-Facts: README and setup guide, runbook, test plan, defect log, testing evidence, demo script,
-report section 5.3, demo step 8 and coordinating the demo.
-Question: why did the others need these from you? -->
+I was responsible for the parts that let someone else run, check and understand the platform: the README and setup guide, the runbook, the test plan, the defect log, the testing evidence, report section 5.3, the demo script, step 8 of the demo and its coordination. I did not build the pipeline components myself. My work was to describe what the others built, accurately enough that a person starting from a fresh machine could follow it.
 
 ## What went well
 
-<!-- About 120 words. Pick one or two and say why they mattered.
-- Defect log: started with Docker and MinIO defects, now holds the team's real problems.
-- Test evidence kept by date; 162 passed, 1 skipped on 27 Nov.
-- Test plan rewritten with the real test names. -->
+The defect log became more useful than I expected. It started with a few Docker and MinIO problems and grew to twelve entries, including problems that only appeared with real data or the live CFPB API. It gives us something concrete to show when someone asks what went wrong and how we know it is fixed.
+
+Keeping dated test results also helped. We could see the test suite grow from 26 passing tests on 12 November to 162 passing and 1 skipped on 27 November. The test plan was clearer once I rewrote its inventory with the real test names, so a claim in the document could be traced to a test in the repository.
 
 ## What was difficult
 
-<!-- About 150 words. Pick what you really felt.
-- First "make up" took 64 minutes; "make" was not recognised until VS Code was restarted.
-- Documents went out of date whenever teammates merged (NiFi, Redis).
-- Describing components you had not built yourself.
-- Late setup on your PC: slow downloads, the laptop sleeping during the full load.
-- Git and Pull Requests, if that was new to you. -->
+The setup was harder than I thought. My first `make up` took 64 minutes on my connection, and `make` was not recognised until I restarted VS Code. Docker Desktop was also not always running when I expected it to be.
+
+Late in the project I imported the NiFi flow on my own laptop. The downloads were very slow, and a full load that I started failed during Spark processing after the download had finished, most likely because the laptop went to sleep. It showed me that a command written in a runbook can still fail for reasons outside the code.
+
+The other difficulty was keeping documents up to date. Each time a teammate merged something, such as the NiFi flow or Redis, parts of the README, the runbook or the demo script became wrong. Writing about components I had not built also meant I had to depend on my teammates and on the code, not on what the plan had said.
 
 ## What I would do differently
 
-<!-- About 100 words.
-- The clean-machine check planned for 15 Nov was not done then.
-- Would you run the full load on your own laptop much earlier?
-- Would you open smaller Pull Requests sooner? (The first branch was pushed on 21 Nov.) -->
+I would run the whole platform on my own laptop with the full data much earlier, instead of discovering setup and network problems in the last days. I would do the clean-machine check on the planned date, 15 November, because it was not done then, and it is the best test of a setup guide. I would also open smaller Pull Requests sooner: my first branch was only pushed on 21 November. Finally, I would write the end-to-end test early with Joseph instead of leaving it open.
 
 ## Use of AI
 
-<!-- About 60 words. Say truthfully what Claude did and what you did and checked.
-The contribution log already records Claude's help with report 5.3, the runbook and the
-idempotency review; Claude also helped with other documents and with troubleshooting. -->
+I used Claude heavily. It helped me write and update my documents, including the runbook, the test plan, report section 5.3 and the review of the rerun evidence, and it helped me troubleshoot Docker, NiFi and Git. It also drafted this reflection from the project records, which I then reviewed. I am responsible for what I submitted.
 
 ## What I take away
 
-<!-- About 80 words. One or two things you now understand that you did not in October.
-For example: what makes a result trustworthy (tests, reconciliation, idempotent reruns). -->
+I understand now that delivery is not writing documents after the work is finished. A setup guide, a test result or a defect entry is only useful if it matches what the system really does today. I also learned why reconciliation counts, quality gates and idempotent reruns matter: they let us show that a result can be trusted, instead of only saying that the code ran.
