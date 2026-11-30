@@ -1,6 +1,6 @@
 # Slides outline and speaker notes for step 1
 
-**Owners:** Loutchiana Marie and Charbel Mazraani | **Status:** outline written Sat 21 Nov 2026. The presentation is on **Monday 30 November 2026**: 15 minutes of live demonstration plus 5 minutes of questions ([demo_script.md](../demo_script.md)). The slides support the demonstration; they must never take its time.
+**Owners:** Loutchiana Marie and Charbel Mazraani | **Status:** outline written Sat 21 Nov 2026. The presentation is on **Friday 4 December 2026**: 15 minutes of live demonstration plus 5 minutes of questions ([demo_script.md](../demo_script.md)). The slides support the demonstration; they must never take its time.
 
 **Tool:** to decide with Charbel. Proposal: Google Slides, because all six members can edit the same deck. Export the final deck to PDF and save it in this folder by Fri 27 Nov (`docs/presentation/slides.pdf`).
 
