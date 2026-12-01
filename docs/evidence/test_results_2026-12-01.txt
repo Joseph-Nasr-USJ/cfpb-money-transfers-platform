@@ -1,0 +1,27 @@
+Test results, Tue 1 Dec 2026
+Recorded by: Joseph Nasr
+Machine: Windows laptop, Docker Desktop
+Code tested: main at cde0d43 plus the Makefile change, inside the pipeline container
+
+Command: make test
+
+Console output:
+docker compose run --rm pipeline python -m pytest -q
+ Container cfpb-mongo-1 Running 
+ Container cfpb-minio-1 Running 
+ Container cfpb-minio-1 Waiting 
+ Container cfpb-minio-1 Healthy 
+ Container cfpb-minio-init-1 Starting 
+ Container cfpb-minio-init-1 Started 
+ Container cfpb-minio-1 Waiting 
+ Container cfpb-minio-init-1 Waiting 
+ Container cfpb-mongo-1 Waiting 
+ Container cfpb-minio-1 Healthy 
+ Container cfpb-mongo-1 Healthy 
+ Container cfpb-minio-init-1 Exited 
+ Container cfpb-pipeline-run-625479e40fff Creating 
+ Container cfpb-pipeline-run-625479e40fff Created 
+........................................................................ [ 44%]
+........................................................................ [ 88%]
+..................                                                       [100%]
+162 passed, 1 skipped in 142.52s (0:02:22)
