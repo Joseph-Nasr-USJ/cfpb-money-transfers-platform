@@ -140,11 +140,13 @@ Run every command from the repository root. Commands that run Python start a tem
 | `make ingest-incremental` | Collects recent complaints from the CFPB API for a bounded date window; prints the `run_id`. |
 | `make process SOURCE=full_load RUN_ID=<id>` | Runs the Spark job on one raw run (`SOURCE=api` for an API run). Exits with code 1 if the quality gate fails. |
 | `make load RUN_ID=<id>` | Loads the curated data of one run into MongoDB with upserts (safe to repeat). |
-| `make pipeline-full` | Runs the whole chain for the historical load: ingest, process, load, update the high-water mark. |
+| `make pipeline-full` | Runs the whole chain for the historical load: ingest, process, load, update the high-water mark, then create the MongoDB indexes. |
 | `make pipeline-incremental` | Runs the whole incremental chain once: the same code the 24-hour scheduler runs. |
 | `make sample` | Writes the development sample `data/sample/complaints_sample.csv` (about 5,000 in-domain rows). |
 | `make benchmark` | Times representative MongoDB queries before and after indexing. |
 | `make analytics` | Runs the analysis scripts Q1 to Q5 and saves their outputs in `analytics/output/`. |
+| `make ml` | Runs the two Spark MLlib analyses (emerging issues, state clusters) and saves the results in MongoDB and `analytics/output/`. |
+| `make indexes` | Creates the MongoDB indexes on the dashboard filters (safe to repeat; also run by `make pipeline-full`). |
 
 `run_id` format: `YYYYMMDDTHHMMSSZ_<full|api>` in UTC, for example `20261110T020000Z_api`.
 
@@ -235,7 +237,7 @@ The brief lists five roles; with six members, the "Visualisation and delivery le
 | First build seems stuck on the `pip install` or `curl` step for many minutes | Normal on a slow connection: PySpark (318 MB) and the S3A jars are downloading. Leave it running (see the build time in [Prerequisites](#prerequisites)). |
 | First build fails with `Read timed out` or a hash mismatch | The connection dropped while downloading PySpark (318 MB). Run `make up` again: downloads resume where they stopped. |
 | Docker runs out of memory, or Spark is killed | Give Docker Desktop or Rancher Desktop at least 8 GB of memory, then restart it. |
-| NiFi page does not open right after `make up` (once the `nifi` service is merged) | NiFi needs 1 to 2 minutes to start. Check `docker compose logs nifi` and wait for the started message. |
+| NiFi page does not open right after `make up` | NiFi needs 1 to 2 minutes to start. Check `docker compose logs nifi` and wait for the started message. |
 | The browser warns about the NiFi certificate | Expected if NiFi uses https with its own self-signed certificate on localhost: continue to the page. |
 | Pushing gives `403 ... denied to <another account>` | Your computer used a different GitHub account. Run `git remote set-url origin https://<your-username>@github.com/Joseph-Nasr-USJ/cfpb-money-transfers-platform.git` and push again. |
 

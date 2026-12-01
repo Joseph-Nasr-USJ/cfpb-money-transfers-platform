@@ -19,7 +19,7 @@ help:
 	@echo Steps:     make ingest-full / make ingest-incremental / make sample
 	@echo            make process SOURCE=full_load RUN_ID=id   or   SOURCE=api RUN_ID=id
 	@echo            make load RUN_ID=id
-	@echo Serving:   make benchmark / make analytics / make ml
+	@echo Serving:   make benchmark / make analytics / make ml / make indexes
 	@echo Tests:     make test
 
 # ---------- Stack ----------
@@ -60,6 +60,7 @@ sample:
 # ---------- Full chains (same code as the 24-hour scheduler) ----------
 pipeline-full:
 	$(RUN) python -m ingestion.pipeline --mode full
+	$(RUN) python -m database.indexes
 
 pipeline-incremental:
 	$(RUN) python -m ingestion.pipeline --mode incremental
@@ -70,6 +71,10 @@ benchmark:
 
 analytics:
 	$(RUN) python -m analytics.run_all
+
+# MongoDB indexes on the dashboard filters (also run by pipeline-full; safe to repeat)
+indexes:
+	$(RUN) python -m database.indexes
 
 # Spark MLlib analyses (descriptive and diagnostic): emerging issues and state clusters
 ml:
