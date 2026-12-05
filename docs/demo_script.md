@@ -184,7 +184,7 @@ If a live step fails, show its recorded evidence and move on:
 - **The January 2025 spike** (about 50,000 complaints in one month, also visible as dips in the wallet and fraud shares): it is in the published data; we report it and do not attribute a cause.
 - **"Access control is not enabled" in mongosh:** MongoDB is bound to the laptop only; in production we would enable authentication and give the dashboard a read-only user.
 - **Why the totals differ (205,271 in the report, more live):** the report uses the fixed snapshot of the full load of 24 November; the live database keeps growing every day.
-- Architecture questions (why NiFi, why not Kafka, why Parquet, CAP position, why Redis): see section 3 of `docs/presentation/slides_outline.md`.
+- Architecture questions (why NiFi, why not Kafka, why Parquet, CAP position, why Redis): see `docs/architecture.md` and section 4.1 of the technical report.
 
 ## Rehearsals
 
