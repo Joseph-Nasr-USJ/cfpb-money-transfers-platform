@@ -218,7 +218,7 @@ Every folder has its own `README.md` naming its owner.
 | Joseph Nasr | Data engineering lead and repository integrator | repository setup, Docker files, `requirements-pipeline.txt`, `Makefile`, `processing/`, `config/`, `tests/processing/` |
 | Christopher Al Hassrouty | Database lead | `database/`, `tests/database/`, `docs/mongodb_model.md` |
 | Perla Boustany | Analytics lead and visualisation | `analytics/`, `dashboard/` code, `docker/dashboard.Dockerfile`, `tests/dashboard/`, `docs/metrics.md`, `docs/findings.md` |
-| Loutchiana Marie | Delivery lead: report, architecture and data documentation, dashboard content, presentation | `docs/report/technical_report.pdf`, `docs/architecture.md` and diagram, `docs/data_dictionary.md`, `dashboard/content/`, `docs/checkpoints/`, `docs/presentation/` (slide builder), `docs/contributions/`, full-run evidence in `docs/images/` |
+| Loutchiana Marie | Delivery lead: report, architecture and data documentation, dashboard content, presentation | `docs/report/Banking Complaints Data Platform Report.pdf`, `docs/architecture.md` and diagram, `docs/data_dictionary.md`, `dashboard/content/`, `docs/checkpoints/`, `docs/presentation/` (slide builder), `docs/contributions/`, full-run evidence in `docs/images/` |
 | Charbel Mazraani | Delivery lead: README, runbook, testing evidence, demo, presentation | `README.md`, `docs/runbook.md`, `docs/test_plan.md`, `docs/defect_log.md`, `docs/demo_script.md`, `docs/evidence/`, slides |
 
 The brief lists five roles; with six members, the "Visualisation and delivery lead" role is shared: visualisation by Perla, delivery by Loutchiana and Charbel.
